@@ -5,7 +5,7 @@ description: "Flutter Project Standards Engine: bootstraps, reverse-engineers, a
 
 # Flutter Standards Engine (`flutter-standards`)
 
-The **Flutter Standards Engine** establishes a four-pillar documentation foundation (`Architecture.md`, `Security.md`, `Design.md`, `Requirement.md`) dedicated to **Cross-Platform Flutter & Dart Engineering** (Dart 3.x+, Flutter 3.x+ with Impeller, Riverpod 3 / BLoC, `go_router`, `dio`, `drift`, type-safe native interop via Pigeon/FFI, Swift Package Manager, OWASP MASVS v2, Dual-Store Apple App Store + Google Play compliance, and WCAG 2.2 / EAA accessibility).
+The **Flutter Standards Engine** establishes a four-pillar documentation foundation (`Architecture.md`, `Security.md`, `Design.md`, `Requirement.md`) dedicated to **Cross-Platform Flutter & Dart Engineering** (latest stable Flutter & Dart SDK with Impeller, Riverpod / BLoC, `go_router`, `dio`, `drift`, type-safe native interop via Pigeon/FFI, Swift Package Manager, OWASP MASVS v2, Dual-Store Apple App Store + Google Play compliance, and WCAG 2.2 / EAA accessibility).
 
 It serves as the executable specification for AI agents and Flutter engineers—replacing brittle starter template repositories in greenfield projects while powering evidence-locked, file-and-line inspections across `lib/`, `pubspec.yaml`, `android/`, and `ios/` in existing Flutter codebases.
 
@@ -40,9 +40,9 @@ graph TD
     GenDocs --> ActiveRule["Scaffold .agents/rules/flutter-standards.md"]
 
     ScaffoldMode --> QnInterview["Interactive Flutter Questionnaire (ask_question)"]
-    QnInterview --> WebSearch["Live Web Search + pub.dev HTTP-200 Verification"]
-    WebSearch --> TemplateGen["Generate Starter Flutter Blueprint docs/*.md + CI/CD Workflows"]
-    TemplateGen --> CodeGen["Scaffold Native Shells, FVM, Flavors, Theme & Flutter Codebase"]
+    QnInterview --> WebSearch["Query Official Flutter Releases JSON + pub.dev Live API"]
+    WebSearch --> TemplateGen["Generate Starter Flutter Blueprint docs/*.md + .fvmrc + CI/CD"]
+    TemplateGen --> CodeGen["Scaffold via Latest FVM Flutter SDK, Flavors, Theme & App"]
 
     ActiveRule --> DayToDay["Day-to-Day Flutter Coding & AI Pair Programming"]
     DayToDay --> AuditCheck["Audit Mode: Evidence-Locked P0-P3 Inspection & Dual-Store Gate"]
@@ -67,24 +67,37 @@ When starting a fresh Flutter project without an existing codebase:
    - **Branch 6: Domain, Offline Sync & Operational Resilience**: Target user personas, core journeys, offline-first cache & sync conflict policy, FCM/APNs push notifications, Universal Links / App Links, camera/audio/location flows, and minimum-version Force-Update / Maintenance gate.
    - **Branch 7: CI/CD & Verification Gates**: GitHub Actions, Bitbucket Pipelines, GitLab CI, Codemagic, or Fastlane; strict static analysis (`very_good_analysis` / `flutter_lints`), Golden widget tests, and **Maestro** / **Patrol** E2E native-aware UI tests.
    - **Branch 8: Pluggable Observability**: Analytics & crash provider behind `AnalyticsTracker` / `CrashReporter` interfaces (Firebase Analytics + Crashlytics, Sentry, PostHog, Mixpanel, or local debug logger).
-3. **Pre-Flight Live Web Search & `pub.dev` Verification (MANDATORY)**:
-   - **Never rely on training-cutoff static versions.** Flutter, Dart, Riverpod, Gradle/AGP, and Xcode requirements shift rapidly.
-   - Execute real-time web searches (`search_web`) against `docs.flutter.dev/release/archive`, `pub.dev`, Google Android release docs, and Apple Xcode requirement pages:
-     - **Flutter & Dart SDK:** Query latest stable production Flutter release (e.g., 3.32.x+) and bundled Dart 3.x SDK version to pin in `.fvmrc` and `pubspec.yaml` `environment: sdk:`.
-     - **Core Packages (`pub.dev`):** Query latest published stable versions (and **verify HTTP 200 against `https://pub.dev/api/packages/<package>`**, skipping `-dev`/`-beta`/retracted versions) for:
-       - State & Codegen: `flutter_riverpod` / `riverpod_annotation` / `riverpod_generator` (or `flutter_bloc` / `bloc_test`), `freezed` / `freezed_annotation`, `json_annotation` / `json_serializable`, `build_runner`.
-       - Routing & Network: `go_router` (or `auto_route`), `dio`.
-       - Storage & Security: `drift` / `drift_flutter` (or `sqflite`), `flutter_secure_storage`, `shared_preferences`, `local_auth`, `freerasp` (if L2+R).
-       - UI, Assets & Lints: `cached_network_image`, `flutter_svg`, `intl`, `flutter_gen_runner`, `very_good_analysis` / `flutter_lints`, `custom_lint` / `riverpod_lint`.
-       - Testing: `mocktail`, `alchemist` / `golden_toolkit`, `patrol` (if selected).
-     - **Native Shell Toolchains:** Confirm matching Android `compileSdk`/`targetSdk` (API 35/36+), AGP, Kotlin, and Gradle wrapper versions, plus iOS minimum deployment target (iOS 15/16+), Swift Package Manager enablement (`flutter config --enable-swift-package-manager`), and Xcode version for CI runners.
+3. **Pre-Flight Live Official Registry Lookup for Latest Stable Flutter, Dart & `pub.dev` Versions (MANDATORY)**:
+   - **CRITICAL RULE — Zero Stale or Anchored Versions:**
+     1. **NEVER** rely on training-cutoff memory or older blog posts returned by generic web searches.
+     2. **NEVER** trust the machine's local `flutter --version` on `$PATH` as the latest release (local global installs are frequently outdated).
+     3. **NEVER** pick an older `3.x` minor release when a newer stable release exists in Google's official Flutter release manifest.
+   - **Step 3a — Query Google's Official Flutter Release Manifest JSON (`current_release.stable`)**:
+     Execute this command via `run_command` to retrieve the exact, up-to-the-minute latest stable Flutter SDK and bundled Dart SDK directly from Google's release infrastructure (use `releases_linux.json` on Linux or `releases_windows.json` on Windows):
+     ```bash
+     curl -fsSL https://storage.googleapis.com/flutter_infra_release/releases/releases_macos.json \
+       | python3 -c "import sys,json; d=json.load(sys.stdin); h=d['current_release']['stable']; r=next(x for x in d['releases'] if x['hash']==h); print(f\"FLUTTER_STABLE={r['version']} DART_STABLE={r['dart_sdk_version']} RELEASED={r['release_date']}\")"
+     ```
+     *(Only fall back to `search_web` against `docs.flutter.dev/release/archive` if `storage.googleapis.com` is blocked by network policy).*
+   - **Step 3b — Query `pub.dev` Official JSON API for Exact Latest Stable Package Versions**:
+     Fetch `.latest.version` directly from `https://pub.dev/api/packages/<package>` (which automatically returns the latest non-prerelease, non-retracted stable version) for every selected package in a single batched command:
+     ```bash
+     for pkg in flutter_riverpod riverpod_annotation riverpod_generator flutter_bloc bloc_test freezed freezed_annotation json_annotation json_serializable build_runner go_router auto_route dio drift drift_flutter sqflite flutter_secure_storage shared_preferences local_auth freerasp cached_network_image flutter_svg intl flutter_gen_runner very_good_analysis flutter_lints custom_lint riverpod_lint mocktail alchemist patrol; do
+       ver=$(curl -fsSL "https://pub.dev/api/packages/$pkg" | python3 -c "import sys,json; print(json.load(sys.stdin)['latest']['version'])" 2>/dev/null) && echo "$pkg: ^$ver"
+     done
+     ```
+     *(Filter the loop to only the packages chosen during the interview).*
+   - **Step 3c — Native Shell Toolchains & Local SDK Alignment**:
+     - Use `search_web` to confirm the latest Google Play required `compileSdk`/`targetSdk`, AGP, Kotlin, and Gradle wrapper versions, plus current Apple App Store Xcode & minimum iOS deployment target requirements, and enable Swift Package Manager (`flutter config --enable-swift-package-manager`).
+     - Compare local `flutter --version` against `FLUTTER_STABLE`. Always pin `FLUTTER_STABLE` in `.fvmrc` (`{ "flutter": "<FLUTTER_STABLE>" }`), `docs/Architecture.md`, CI/CD workflows, and `pubspec.yaml` (`environment: sdk: '^<DART_STABLE>'`, `flutter: '>=<FLUTTER_STABLE>'`).
+     - If local `flutter` is older than `FLUTTER_STABLE`, run **`fvm install <FLUTTER_STABLE> && fvm use <FLUTTER_STABLE> --force`** (and prefix all commands with `fvm flutter` / `fvm dart`), or run `flutter channel stable && flutter upgrade` (with user confirmation if modifying global SDK) **before** running `flutter create` so native runners and lockfiles are generated by the true latest SDK.
 4. **Scaffold Foundation Documents & CI/CD Workflows**:
-   - Write `docs/Architecture.md`, `docs/Security.md`, `docs/Design.md`, and `docs/Requirement.md`.
-   - Generate `.fvmrc` and the chosen CI/CD pipeline (`bitbucket-pipelines.yml`, `.github/workflows/flutter.yml`, `.gitlab-ci.yml`, `codemagic.yaml`, or `fastlane/Fastfile`) configured with FVM/Flutter version pin, `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `flutter test`, and `--obfuscate --split-debug-info` release builds.
+   - Write `docs/Architecture.md`, `docs/Security.md`, `docs/Design.md`, and `docs/Requirement.md` stamped with the live-resolved `FLUTTER_STABLE`, `DART_STABLE`, and `pub.dev` versions.
+   - Generate `.fvmrc` (pinned to `FLUTTER_STABLE`) and the chosen CI/CD pipeline (`bitbucket-pipelines.yml`, `.github/workflows/flutter.yml`, `.gitlab-ci.yml`, `codemagic.yaml`, or `fastlane/Fastfile`) configured with that exact Flutter version pin, `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `flutter test`, and `--obfuscate --split-debug-info` release builds.
 5. **Scaffold Active Workspace Rule**:
    - Create `.agents/rules/flutter-standards.md` so every future AI turn automatically enforces the 4 specifications.
 6. **Prompt to Generate Codebase**:
-   - Offer to run `flutter create --org <reverse.domain> --platforms=android,ios .` (so complete native Android Gradle wrapper & iOS Xcode project shells exist out of the box), configure `pubspec.yaml`, strict `analysis_options.yaml` (including Dart 3.7+ `formatter: page_width:`), `l10n.yaml` + ARB files, `PrivacyInfo.xcprivacy`, `network_security_config.xml`, `ThemeExtension` tokens, `go_router`, `AnalyticsTracker`, global crash boundaries in `main.dart`, and the initial feature slice—followed by `flutter pub get && flutter analyze && flutter test`.
+   - Offer to run `fvm flutter create --org <reverse.domain> --platforms=android,ios .` (using the verified `FLUTTER_STABLE` release so complete native Android Gradle wrapper & iOS Xcode project shells match the latest SDK out of the box), configure `pubspec.yaml`, strict `analysis_options.yaml` (including `formatter: page_width:`), `l10n.yaml` + ARB files, `PrivacyInfo.xcprivacy`, `network_security_config.xml`, `ThemeExtension` tokens, `go_router`, `AnalyticsTracker`, global crash boundaries in `main.dart`, and the initial feature slice—followed by `flutter pub get && flutter analyze && flutter test`.
 
 ---
 
@@ -188,7 +201,7 @@ Never produce vague prose summaries during an audit. Format every audit report (
 ## 4. Evolution Workflow (Updating Flutter Standards)
 
 When upgrading the Flutter/Dart SDK, migrating state/navigation packages, or adapting to new iOS / Android OS releases:
-1. **Live Web Search & `pub.dev` Check:** Query `docs.flutter.dev/release/archive` and `https://pub.dev/api/packages/<pkg>` via `search_web` to verify HTTP 200 published stable versions and check breaking-change migration guides (plus matching Android AGP/Gradle and iOS Xcode/SPM requirements).
+1. **Authoritative Release Manifest & `pub.dev` API Lookup:** Run the official Flutter release feed query (`https://storage.googleapis.com/flutter_infra_release/releases/releases_macos.json` → `current_release.stable`) and `https://pub.dev/api/packages/<pkg>` → `.latest.version` from Section 1 Step 3 to obtain the exact latest stable SDK and package versions, then review breaking-change migration guides (plus matching Android AGP/Gradle and iOS Xcode/SPM requirements).
 2. **Update Foundation Docs:** Update `docs/Architecture.md`, `docs/Security.md`, `docs/Design.md`, or `docs/Requirement.md` and record a dated entry in **Revision History**.
 3. **Sync Toolchain & Rules:** Update `.fvmrc`, `pubspec.yaml`, `analysis_options.yaml`, `android/` Gradle versions, `ios/` deployment target / `PrivacyInfo.xcprivacy`, and `.agents/rules/flutter-standards.md`.
 4. **Verify Full Cross-Platform Health:** Run `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `flutter test`, and verify both `flutter build appbundle` (including 16 KB `.so` alignment) and `flutter build ios --no-codesign`.
