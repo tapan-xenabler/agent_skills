@@ -8,7 +8,8 @@ A centralized collection of custom agent skills for Google Antigravity / Gemini 
 
 | Skill | Description | Target / Use Case |
 |---|---|---|
-| **[`android-standards`](./android-standards/SKILL.md)** | Bootstraps, reverse-engineers, audits, and evolves 4 foundational specs (Architecture, Security, Design, Requirement), pluggable analytics, and CI/CD pipelines for Native Android | Android Architecture & Standards Engine |
+| **[`android-standards`](./android-standards/SKILL.md)** | Bootstraps, reverse-engineers, audits (P0–P3 MASVS v2, Play API 35/36+, WCAG 2.2/EAA), and evolves 4 foundational specs (Architecture, Security, Design, Requirement) and CI/CD pipelines for Native Android | Android Architecture & Standards Engine |
+| **[`flutter-standards`](./flutter-standards/SKILL.md)** | Bootstraps, reverse-engineers, audits (P0–P3 MASVS v2, Dual-Store App Store + Google Play, Impeller, WCAG 2.2/EAA), and evolves 4 foundational specs, flavors, and CI/CD pipelines for Flutter (Dart, iOS & Android) | Flutter Architecture & Standards Engine |
 | **[`android-deploy`](./android-deploy/SKILL.md)** | Automates version bumping, Fastlane APK builds, Google Drive uploads, changelog extraction, and rich Slack Block Kit notifications | Android Releases & CI/CD |
 | **[`android-build-speed`](./android-build-speed/SKILL.md)** | Deep Gradle build optimization: activeVariant filtering, G1GC tuning, AGP 9+ compiler options, cache reuse | Android Build Performance |
 | **[`android-code-audit`](./android-code-audit/SKILL.md)** | Deep-dive Android architecture, performance, and security audit generator with Xenabler-branded dashboard | Android Architecture & Security Audit |
@@ -27,7 +28,8 @@ Reusable agent rules that can be placed in `.agents/rules/` or referenced global
 
 | Rule | Description |
 |---|---|
-| **[`android-standards.md`](./rules/android-standards.md)** | Enforces the 4-pillar native Android standards (Clean Architecture, MASVS Security, WCAG2Mobile Design, and Requirement specs) |
+| **[`android-standards.md`](./rules/android-standards.md)** | Enforces the 4-pillar native Android standards (Clean UDF Architecture, OWASP MASVS v2 & Play API 35/36+ Security, WCAG 2.2 / EAA Design, and Requirement specs) |
+| **[`flutter-standards.md`](./rules/flutter-standards.md)** | Enforces the 4-pillar cross-platform Flutter standards (Dart 3 & Impeller Architecture, OWASP MASVS v2 & Dual-Store Security, WCAG 2.2 / EAA Design, and Requirement specs) |
 | **[`graphify-graft-context.md`](./rules/graphify-graft-context.md)** | Auto-bootstrap and token-saving orchestrator for Graphify and Graft AST indexing |
 
 
